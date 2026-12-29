@@ -1,4 +1,6 @@
 # GeoQA Agent
+
+![Geometry to Rule checks to Review](docs/overview.svg)
 ## Deterministic Spatial QA + Evidence-Backed AI Reports + Human Review
 GeoQA Agent validates geospatial files, normalizes their geometry and CRS, runs deterministic QA checks, assigns severity, computes a readiness score, and writes a report plus issue CSV.
 
@@ -73,6 +75,52 @@ flowchart LR
 - `.geojson`
 - `.gpkg`
 - zipped shapefile
+
+## Offline evaluation
+
+Run `python -m evaluate_geoqa` after installing dependencies. The [evaluation script](evaluate_geoqa.py) prints JSON and exits with a failure if classifications differ from the controls. No external model, key or customer data is required.
+
+| Control | Positive class | True positives | False positives | False negatives | Precision / recall / F1 |
+| --- | --- | ---: | ---: | ---: | --- |
+| 8 geometry cases | Expected issue code for a case | 5 | 0 | 0 | 1.00 / 1.00 / 1.00 |
+| 4 report statements | Incorrect count blocked | 3 | 0 | 0 | 1.00 / 1.00 / 1.00 |
+
+The geometry score counts each case and issue code once across duplicate, partial overlap, empty, null and invalid shapes. Touching, separated and nested squares are negative controls. The report guard accepted 50 features and blocked 49, 51 and 999 against a 50-feature summary. These results describe fixed regression examples only. They do not estimate a model's hallucination rate or performance on field data.
+
+### Local performance sample
+
+Python 3.12.4, GeoPandas 1.1.3 and Shapely 2.1.2. Each row uses the median of five geometry runs after one warm-up. The memory column comes from one separate run with Python allocation tracing.
+
+| Unique points | Median time | Points per second | Peak traced bytes |
+| ---: | ---: | ---: | ---: |
+| 100 | 2.13 ms | 46,921 | 25,619 |
+| 1,000 | 23.06 ms | 43,359 | 162,763 |
+
+The measurement excludes file loading, frame creation, native allocations and report generation. Polygon overlap checks compare pairs, so these point timings cannot predict polygon throughput.
+
+## Reproduce a spatial decision
+
+Start in the repository root with Python 3.12. These checks run on synthetic geometry without a model key. On Windows, use `.venv\Scripts\python.exe` in place of `.venv/bin/python`.
+
+```sh
+python3 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
+.venv/bin/python -m pytest -q tests/test_geometry_checks.py tests/test_polygon_boundaries.py
+.venv/bin/python app.py demo/input/centreline_intersections_sample.zip --output-dir outputs/first-review
+```
+
+[Inspect the test cases](tests/test_polygon_boundaries.py) · [Review the geometry rules](geoqa/checks/geometry_checks.py)
+
+Two 10 m squares illustrate why the distinction matters.
+
+| Horizontal offset | Expected finding |
+| --- | --- |
+| 0 m | Duplicate geometry |
+| 9.99 m | Partial overlap across a 1 cm strip |
+| 10 m | Shared edge only |
+| 10.01 m | Separate polygons |
+
+A shared edge is normal for adjacent parcels. The overlap check uses the geometric predicate `overlaps`, so it also excludes full containment. Check containment separately when nested boundaries matter. These controls test classification, not field survey accuracy or AI report quality.
 
 ## Quick start
 

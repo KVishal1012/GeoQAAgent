@@ -72,7 +72,14 @@ def _run_state_path(run_id: str) -> Path:
 
 def _write_state(state: RunState) -> None:
     with _STATE_LOCK:
-        _run_state_path(state.run_id).write_text(json.dumps(state.to_dict(), indent=2), encoding="utf-8")
+        # Polling clients must see either the previous or the complete new JSON.
+        target = _run_state_path(state.run_id)
+        temporary = target.with_suffix(f".{uuid.uuid4().hex}.tmp")
+        try:
+            temporary.write_text(json.dumps(state.to_dict(), indent=2), encoding="utf-8")
+            temporary.replace(target)
+        finally:
+            temporary.unlink(missing_ok=True)
 
 
 def _read_state(run_id: str) -> RunState:
