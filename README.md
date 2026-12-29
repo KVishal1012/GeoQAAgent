@@ -74,6 +74,30 @@ flowchart LR
 - `.gpkg`
 - zipped shapefile
 
+## Reproduce a spatial decision
+
+Start in the repository root with Python 3.12. These checks run on synthetic geometry without a model key. On Windows, use `.venv\Scripts\python.exe` in place of `.venv/bin/python`.
+
+```sh
+python3 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
+.venv/bin/python -m pytest -q tests/test_geometry_checks.py tests/test_polygon_boundaries.py
+.venv/bin/python app.py demo/input/centreline_intersections_sample.zip --output-dir outputs/first-review
+```
+
+[Inspect the test cases](tests/test_polygon_boundaries.py) · [Review the geometry rules](geoqa/checks/geometry_checks.py)
+
+Two 10 m squares illustrate why the distinction matters.
+
+| Horizontal offset | Expected finding |
+| --- | --- |
+| 0 m | Duplicate geometry |
+| 9.99 m | Partial overlap across a 1 cm strip |
+| 10 m | Shared edge only |
+| 10.01 m | Separate polygons |
+
+A shared edge is normal for adjacent parcels. The overlap check uses the geometric predicate `overlaps`, so it also excludes full containment. Check containment separately when nested boundaries matter. These controls test classification, not field survey accuracy or AI report quality.
+
 ## Quick start
 
 ```bash
