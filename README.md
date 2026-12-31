@@ -1,8 +1,24 @@
 # GeoQA Agent
 
-![Geometry to Rule checks to Review](docs/overview.svg)
-## Deterministic Spatial QA + Evidence-Backed AI Reports + Human Review
-GeoQA Agent validates geospatial files, normalizes their geometry and CRS, runs deterministic QA checks, assigns severity, computes a readiness score, and writes a report plus issue CSV.
+Can a dataset score **87/100** and still need review? In the [50-feature sample report](demo/output/qa_report.md), a duplicate geometry triggers a review before the data enters a spatial join.
+
+[Inspect the issues](demo/output/issues.csv) · [Download the sample](demo/input/centreline_intersections_sample.zip)
+
+![GeoQA sample report showing the readiness assessment](demo/screenshots/report_preview.png)
+
+## How the review works
+
+```mermaid
+flowchart LR
+  A[Spatial file] --> B[Check geometry and coordinates]
+  B --> C[Rule findings]
+  C --> D[Score and issue CSV]
+  C --> E[Optional AI explanation]
+  D --> F[Human review]
+  E --> F
+```
+
+Rules assign severity and calculate the score before the optional AI step. A reviewer can compare each finding with the original data. Two intersection records can legitimately share a location, so a duplicate flag alone does not justify deleting one.
 
 ## Why GeoQA Agent?
 
@@ -89,12 +105,16 @@ The geometry score counts each case and issue code once across duplicate, partia
 
 ### Local performance sample
 
+![Median time rose from 2.15 ms for 100 points to 25.78 ms for 1,000.](docs/geometry-timing.svg)
+
+I timed the geometry checks separately from loading the file. The [benchmark](evaluate_geoqa.py) builds points in memory and measures allocations in a separate pass. Run `python -m evaluate_geoqa` to repeat both the controls and timing. Expect timings to vary by machine.
+
 Python 3.12.4, GeoPandas 1.1.3 and Shapely 2.1.2. Each row uses the median of five geometry runs after one warm-up. The memory column comes from one separate run with Python allocation tracing.
 
 | Unique points | Median time | Points per second | Peak traced bytes |
 | ---: | ---: | ---: | ---: |
-| 100 | 2.13 ms | 46,921 | 25,619 |
-| 1,000 | 23.06 ms | 43,359 | 162,763 |
+| 100 | 2.15 ms | 46,502 | 25,668 |
+| 1,000 | 25.78 ms | 38,784 | 162,763 |
 
 The measurement excludes file loading, frame creation, native allocations and report generation. Polygon overlap checks compare pairs, so these point timings cannot predict polygon throughput.
 
@@ -221,7 +241,7 @@ python app.py --review-output-dir demo/output --reject-agent-report --reviewer-n
 
 Deterministic report preview:
 
-![GeoQA deterministic report preview](demo/screenshots/report_preview.png)
+[See the report preview above](#geoqa-agent)
 
 Issues CSV preview:
 
