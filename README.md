@@ -1,8 +1,24 @@
 # GeoQA Agent
 
-![Geometry to Rule checks to Review](docs/overview.svg)
-## Deterministic Spatial QA + Evidence-Backed AI Reports + Human Review
-GeoQA Agent validates geospatial files, normalizes their geometry and CRS, runs deterministic QA checks, assigns severity, computes a readiness score, and writes a report plus issue CSV.
+Can a dataset score **87/100** and still need review? In the [50-feature sample report](demo/output/qa_report.md), a duplicate geometry triggers a review before the data enters a spatial join.
+
+[Inspect the issues](demo/output/issues.csv) · [Download the sample](demo/input/centreline_intersections_sample.zip)
+
+![GeoQA sample report showing the readiness assessment](demo/screenshots/report_preview.png)
+
+## How the review works
+
+```mermaid
+flowchart LR
+  A[Spatial file] --> B[Check geometry and coordinates]
+  B --> C[Rule findings]
+  C --> D[Score and issue CSV]
+  C --> E[Optional AI explanation]
+  D --> F[Human review]
+  E --> F
+```
+
+Rules assign severity and calculate the score before the optional AI step. A reviewer can compare each finding with the original data. Two intersection records can legitimately share a location, so a duplicate flag alone does not justify deleting one.
 
 ## Why GeoQA Agent?
 
@@ -221,7 +237,7 @@ python app.py --review-output-dir demo/output --reject-agent-report --reviewer-n
 
 Deterministic report preview:
 
-![GeoQA deterministic report preview](demo/screenshots/report_preview.png)
+[See the report preview above](#geoqa-agent)
 
 Issues CSV preview:
 
